@@ -120,10 +120,11 @@
     <div class="row" style="margin-top:14px">
       <button id="again">Play again</button>
       <button id="menu" class="ghost">Change settings</button>
+      <button id="resetBest" class="ghost">Reset high scores</button>
     </div>
   </section>
 
-  <footer>Photos from Wikipedia / Wikimedia Commons, credited under each picture. Needs an internet connection.<br>Version 12-Nov-2026 (l)</footer>
+  <footer>Photos from Wikipedia / Wikimedia Commons, credited under each picture. Needs an internet connection.<br>Version 14-Nov-2026 (m)</footer>
 </div>
 
 <script>
@@ -750,6 +751,20 @@ function endRound(){
     $("missedList").innerHTML=missedThisRound.map(n=>"<li>"+esc(n)+"</li>").join("");
   } else $("missedBox").classList.add("hidden");
 }
+let resetTimer=null;
+$("resetBest").onclick=()=>{
+  const b=$("resetBest");
+  if(!resetTimer){
+    b.textContent="Tap again to confirm";
+    resetTimer=setTimeout(()=>{ resetTimer=null; b.textContent="Reset high scores"; },4000);
+    return;
+  }
+  clearTimeout(resetTimer); resetTimer=null;
+  saved.best={}; store.save(saved);
+  b.textContent="High scores cleared";
+  $("finalNote").textContent="High scores cleared. Your next round will set a new best.";
+  setTimeout(()=>{ b.textContent="Reset high scores"; },2500);
+};
 $("go").onclick=startRound;
 $("again").onclick=startRound;
 $("menu").onclick=()=>{ show("start"); refreshStartInfo(); };

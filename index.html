@@ -58,6 +58,9 @@
   .tag{display:inline-block;font-size:.72rem;background:#e8e3d0;border-radius:99px;padding:1px 8px;margin-left:6px;vertical-align:middle}
   .hint{font-family:ui-monospace,Menlo,monospace;letter-spacing:.15em;font-size:1.1rem}
   ul.missed{padding-left:18px;margin:6px 0 0}
+  #confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
+  #champ{display:none;font-size:1.4rem;font-weight:700;color:#b8860b;margin:6px 0;animation:pop .6s ease-out}
+  @keyframes pop{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
   .big{font-size:2.2rem;font-weight:700;color:var(--green-d);margin:4px 0}
   footer{margin-top:16px;color:var(--muted);font-family:system-ui,sans-serif;font-size:.75rem;text-align:center}
 </style>
@@ -111,6 +114,7 @@
   <!-- End screen -->
   <section id="end" class="card hidden">
     <h2 style="margin-top:0">Round complete</h2>
+    <div id="champ">🏆 NEW HIGH SCORE! 🏆</div>
     <div class="big" id="finalScore"></div>
     <div id="finalNote" class="sub"></div>
     <div id="missedBox" class="hidden" style="margin-top:12px">
@@ -124,7 +128,7 @@
     </div>
   </section>
 
-  <footer>Photos from Wikipedia / Wikimedia Commons, credited under each picture. Needs an internet connection.<br>Version 14-Nov-2026 (m)</footer>
+  <footer>Photos from Wikipedia / Wikimedia Commons, credited under each picture. Needs an internet connection.<br>Version 14-Nov-2026 (n)</footer>
 </div>
 
 <script>
@@ -737,12 +741,33 @@ $("hintBtn").onclick=()=>{
 $("giveUp").onclick=()=>{ if(!answered&&cur) finish(0); };
 $("next").onclick=()=>nextBird();
 
+function celebrate(){
+  const cv=$("confetti"); cv.classList.remove("hidden");
+  const ctx=cv.getContext("2d"); const dpr=window.devicePixelRatio||1;
+  cv.width=innerWidth*dpr; cv.height=innerHeight*dpr; ctx.scale(dpr,dpr);
+  const cols=["#e63946","#f4a261","#2a9d8f","#457b9d","#ffd166","#8338ec","#06d6a0"];
+  const P=Array.from({length:150},()=>({x:Math.random()*innerWidth,y:-20-Math.random()*innerHeight*.6,
+    w:6+Math.random()*6,h:8+Math.random()*8,vx:-1.5+Math.random()*3,vy:2+Math.random()*3.5,
+    r:Math.random()*6,vr:-.2+Math.random()*.4,c:cols[Math.floor(Math.random()*cols.length)]}));
+  const t0=performance.now();
+  (function frame(t){
+    ctx.clearRect(0,0,innerWidth,innerHeight);
+    for(const q of P){ q.x+=q.vx; q.y+=q.vy; q.r+=q.vr;
+      ctx.save(); ctx.translate(q.x,q.y); ctx.rotate(q.r); ctx.fillStyle=q.c; ctx.fillRect(-q.w/2,-q.h/2,q.w,q.h); ctx.restore(); }
+    if(t-t0<4500) requestAnimationFrame(frame);
+    else { ctx.clearRect(0,0,innerWidth,innerHeight); cv.classList.add("hidden"); }
+  })(t0);
+}
+
 function endRound(){
   show("end");
   const max=roundTotal*3, mode="all", key=mode+"-"+roundLen;
   $("finalScore").textContent=score+" / "+max;
   const prev=saved.best[key];
   let note="";
+  const beat = prev!=null && score>prev;
+  $("champ").style.display = beat ? "block" : "none";
+  if(beat && !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) celebrate();
   if(prev==null || score>prev){ saved.best[key]=score; store.save(saved); note = prev==null ? "First score saved for this setting." : "🎉 New best (old best: "+prev+")."; }
   else note="Best for this setting: "+prev+".";
   $("finalNote").textContent=note;
@@ -770,5 +795,6 @@ $("again").onclick=startRound;
 $("menu").onclick=()=>{ show("start"); refreshStartInfo(); };
 refreshStartInfo();
 </script>
+<canvas id="confetti" class="hidden"></canvas>
 </body>
 </html>

@@ -128,7 +128,7 @@
     </div>
   </section>
 
-  <footer>Photos from Wikipedia / Wikimedia Commons, credited under each picture. Needs an internet connection.<br>Version 14-Nov-2026 (n)</footer>
+  <footer>Photos from Wikipedia / Wikimedia Commons, credited under each picture. Needs an internet connection.<br>Version 27-Nov-2026 (p)</footer>
 </div>
 
 <script>
@@ -206,9 +206,13 @@ function lev(a,b){
 }
 /* how many typos we forgive depends on the length of the name */
 const tolFor = len => len<=4 ? 0 : len<=6 ? 1 : len<=10 ? 2 : 3;
-const nameForms = b => [b.name,...b.aliases].map(norm);
+/* the last word of a name is its group ("Chickadee", "Woodpecker", "Wren"...). Naming just the group counts as right for EVERY bird in it. */
+const groupWord = b => b.name.split(/[ -]/).pop();
+const nameForms = b => [b.name,...b.aliases,groupWord(b)].map(norm);
 /* returns "exact" | "close" | "no" */
 function judge(guess,bird){
+  /* speech recognition often hears "Wren" as "Ren" */
+  guess=String(guess).replace(/\bren\b/gi,"wren");
   const g=norm(guess); if(!g) return "no";
   const mine=nameForms(bird);
   if(mine.includes(g)) return "exact";
@@ -222,6 +226,7 @@ function judge(guess,bird){
   for(const o of BIRDS){
     if(o===bird) continue;
     for(const n of nameForms(o)){
+      if(mine.includes(n)) continue;   // a name shared with this bird (e.g. "Chickadee") isn't a rival
       if(lev(g,n)<=best && lev(g,n)<=tolFor(n.length)) return "no";
     }
   }
